@@ -7,17 +7,21 @@ self.addEventListener('push', (e) => {
   try { raw = e.data ? e.data.json() : {}; } catch { raw = {}; }
   const d = raw.data || raw;
   const n = raw.notification || {};
+  // Ab dem Neustart am 1.1.2027 mit dem neuen App-Zeichen
+  const pre = Date.now() >= Date.UTC(2026, 11, 31, 23) ? 'neu-' : '';
   const title = d.title || n.title || 'Streak';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || n.body || '',
-    icon: 'icon-192.png',
-    badge: 'badge-72.png',
+    icon: `${pre}icon-192.png`,
+    badge: `${pre}badge-72.png`,
     data: { link: d.link || '#/' },
+    // Gleicher tag: die neue Erinnerung ersetzt die alte, statt sich darunter zu stapeln
+    ...(d.tag ? { tag: d.tag, renotify: true } : {}),
   }));
 });
 
 // Ziel kurz merken: Falls die App beim Antippen geschlossen war, holt sie es sich beim Start ab
-const LINK_CACHE = 'streak-open-link';
+const LINK_CACHE = `streak-open-link:${self.registration.scope}`; // Test-App und echte App getrennt
 async function rememberLink(link) {
   try {
     const c = await caches.open(LINK_CACHE);
@@ -44,7 +48,9 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {
-      if (c.url.startsWith(self.registration.scope)) {
+      // Test-App und echte App liegen unter derselben Adresse: die echte darf nicht die Test-App nach vorn holen
+      const rest = c.url.slice(self.registration.scope.length);
+      if (c.url.startsWith(self.registration.scope) && !rest.startsWith('test/')) {
         // App läuft schon: nach vorne holen und direkt hinspringen
         await c.focus();
         c.postMessage({ type: 'open', link });
