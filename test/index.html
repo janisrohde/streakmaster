@@ -9,8 +9,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Streak TEST" />
   <title>Streak TEST</title>
-  <style>.frueh, .frueh body { background: #12343b; } .frueh .boot-flame { width: 132px; height: 132px; border: 0; border-radius: 30px; background: url(./neu-icon-192.png) center / cover; animation: none; }</style>
+  <style>.frueh, .frueh body { background: #12343b; } .frueh .boot-flame { width: 132px; height: 132px; border: 0; border-radius: 30px; background: url(./neu-start.webp) center / cover; animation: none; }</style>
   <script>
+    // Tageszeit am Berg nach dem echten Sonnenstand in Berlin (52,5 Grad Nord, 13,4 Grad Ost), gerechnet in Weltzeit, darum egal ob Sommerzeit. Auch kern.js benutzt das
+    window.tageszeit = function (ms) {
+      const d = new Date(ms), jahr = Date.UTC(d.getUTCFullYear(), 0, 1), n = (ms - jahr) / 864e5, w = (2 * Math.PI * (n - 80)) / 365;
+      const neigung = 0.409 * Math.sin(w), breite = 0.9163;
+      const halb = (Math.acos((-0.0145 - Math.sin(breite) * Math.sin(neigung)) / (Math.cos(breite) * Math.cos(neigung))) * 12) / Math.PI;
+      const mittag = 12 - 13.4 / 15 - (9.87 * Math.sin(2 * w) - 7.53 * Math.cos(w) - 1.5 * Math.sin(w)) / 60;
+      const h = (n % 1) * 24 - mittag; // Stunden seit Sonnenhöchststand
+      const a = Math.abs(h);
+      return a < halb - (h < 0 ? 0.7 : 1) ? 'tag' : a < halb + (h < 0 ? 0.6 : 0.8) ? 'abend' : 'nacht';
+    };
     // Neues Design schon beim ersten Bild: richtiger Hintergrund und Startbild, bevor die App geladen ist
     try {
       if (localStorage.getItem(/\/test\//.test(location.pathname) ? 'test:design' : 'design') === 'neu') {
@@ -19,12 +29,18 @@
         // Paket und Berg des neuen Designs laden, sobald main.js läuft, statt erst nach der Antwort des Servers.
         // Nicht früher: sonst bremsen sie main.js. Die Liste füllt vite.config.js
         window.vorab = function () {
-          for (const [rel, as, href] of [["modulepreload","","./index-aqw_wndY.js"],["preload","style","./index-BmuoFjAD.css"],["preload","image","./berg-B6yykfJA.webp"]]) {
+          const zeit = window.tageszeit(Date.now());
+          let paket = null;
+          for (const [rel, as, href, nur] of [["modulepreload","","./index-CceoXzuG.js"],["preload","style","./index-CJWBeSqV.css"],["preload","image","./berg-tag-DYLoNWYh.webp","tag"],["preload","image","./berg-abend-BjHIoVqL.webp","abend"],["preload","image","./berg-nacht-BSq4bSaJ.webp","nacht"]]) {
+            if (nur && nur !== zeit) continue;
             const l = document.createElement('link');
             l.rel = rel; l.href = href;
             if (as) l.as = as;
             if (rel === 'modulepreload') l.crossOrigin = '';
-            document.head.append(l);
+            // Erst das Programm, dann der Berg: gleichzeitig bremst das Bild den Start auf langsamen Netzen
+            if (rel === 'modulepreload') paket = l;
+            if (as === 'image' && paket) paket.onload = paket.onerror = () => document.head.append(l);
+            else document.head.append(l);
           }
         };
       }
@@ -43,9 +59,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <script type="module" crossorigin src="./index-CA3N5629.js"></script>
+  <script type="module" crossorigin src="./index-CeCoCO8s.js"></script>
   <link rel="modulepreload" crossorigin href="./firebase-Cmal0gGU.js">
-  <link rel="stylesheet" crossorigin href="./index-B7fwL2EM.css">
+  <link rel="stylesheet" crossorigin href="./index-Bi8cE7zz.css">
 </head>
 <body>
   <div id="app"><div class="boot"><div class="boot-flame"></div></div></div>
